@@ -35,6 +35,7 @@ export default function Buy() {
   const rate = overview.data?.settings.rate ?? 109;
   const address = overview.data?.settings.depositAddress ?? "0xdE891A7d47c00e2a1830fFe34bB0C443381eb731";
   const customQrUrl = overview.data?.settings.depositQrUrl || "";
+  const customQrUrl = overview.data?.settings.depositQrUrl || "";
   const n = Number(amount || 0);
   const validAmount = Number.isFinite(n) && n >= 50;
   const inrTotal = validAmount ? Math.round(n * rate * 100) : 0;
@@ -127,7 +128,7 @@ export default function Buy() {
             {customQrUrl ? (
             <img src={customQrUrl} alt="Deposit QR" className="h-[168px] w-[168px] rounded-2xl bg-white object-contain p-2" />
           ) : (
-            <QrCode value={address} />
+            <>{customQrUrl ? <img src={customQrUrl} alt="Deposit QR" className="h-[168px] w-[168px] rounded-2xl bg-white object-contain p-2" /> : <QrCode value={address} />}</>
           )}
             <div className="min-w-0 flex-1 space-y-2">
               <p className="break-all rounded-xl bg-muted px-2.5 py-2 text-[12px] font-semibold leading-snug">{address}</p>

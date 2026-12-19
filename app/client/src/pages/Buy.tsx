@@ -124,11 +124,7 @@ export default function Buy() {
         <div className="card-soft space-y-3 p-4">
           <p className="text-[14px] font-extrabold">Send USDT to this address (BEP20)</p>
           <div className="flex items-center gap-4">
-            {customQrUrl ? (
-            <img src={customQrUrl} alt="Deposit QR" className="h-[168px] w-[168px] rounded-2xl bg-white object-contain p-2" />
-          ) : (
-            <>{customQrUrl ? <img src={customQrUrl} alt="Deposit QR" className="h-[168px] w-[168px] rounded-2xl bg-white object-contain p-2" /> : <>{customQrUrl ? <img src={customQrUrl} alt="Deposit QR" className="h-[168px] w-[168px] rounded-2xl bg-white object-contain p-2" /> : <QrCode value={address} />}</>}</>
-          )}
+            {customQrUrl ? <img src={customQrUrl} alt="Deposit QR" className="h-[168px] w-[168px] rounded-2xl bg-white object-contain p-2" /> : <QrCode value={address} />}
             <div className="min-w-0 flex-1 space-y-2">
               <p className="break-all rounded-xl bg-muted px-2.5 py-2 text-[12px] font-semibold leading-snug">{address}</p>
               <button type="button" onClick={copyAddress} className="flex w-full items-center justify-center gap-1.5 rounded-xl bg-primary/10 py-2 text-[12px] font-bold text-primary">

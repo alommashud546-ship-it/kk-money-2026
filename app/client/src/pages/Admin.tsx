@@ -1,13 +1,13 @@
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { trpc } from "@/_core/trpc";
 import { useAuth } from "@/_core/useAuth";
 import { Shell, StatusPill } from "@/components/Shell";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { inr, usdt, shortDate } from "@/lib/money";
-import { ShieldAlert, Users, ShoppingCart, ArrowLeftRight, Smartphone, KeyRound } from "lucide-react";
+import { ShieldAlert, Users, ShoppingCart, ArrowLeftRight, Smartphone, KeyRound, Settings, Upload } from "lucide-react";
 
-type Tab = "users" | "buys" | "sells" | "binds" | "otps";
+type Tab = "users" | "buys" | "sells" | "binds" | "otps" | "settings";
 
 export default function Admin() {
   const { user } = useAuth();
@@ -21,6 +21,13 @@ export default function Admin() {
   const sendOtp = trpc.admin.sendOtp.useMutation({ onSuccess: refresh });
   const freeze = trpc.admin.freeze.useMutation({ onSuccess: refresh });
   const unfreeze = trpc.admin.unfreeze.useMutation({ onSuccess: refresh });
+  const updateSettings = trpc.admin.updateDepositSettings.useMutation({
+    onSuccess: () => {
+      refresh();
+      utils.wallet.overview.invalidate();
+    },
+  });
+  const uploadQr = trpc.admin.uploadQr.useMutation();
 
   const [tab, setTab] = useState<Tab>("users");
   const [error, setError] = useState<string | null>(null);
@@ -28,6 +35,11 @@ export default function Admin() {
   const [freezeAmt, setFreezeAmt] = useState<Record<string, string>>({});
   const [sellAmt, setSellAmt] = useState<Record<string, string>>({});
   const [otpCode, setOtpCode] = useState<Record<string, string>>({});
+  const [depAddress, setDepAddress] = useState("");
+  const [depQrUrl, setDepQrUrl] = useState("");
+  const [depRate, setDepRate] = useState("");
+  const [qrUploading, setQrUploading] = useState(false);
+  const qrFileRef = useRef<HTMLInputElement>(null);
 
   if (user?.role !== "admin") {
     return (
@@ -37,11 +49,115 @@ export default function Admin() {
           <p className="text-[16px] font-extrabold">Admin access only</p>
           <p className="text-[13px] text-muted-foreground">This area is restricted to the KK MONEY administrator.</p>
         </div>
-      </Shell>
-    );
-  }
+              {tab === "settings" && d && (
+          <div className="card-soft space-y-4 p-4">
+            <div>
+              <p className="text-[15px] font-extrabold">Deposit Wallet & QR Settings</p>
+              <p className="text-[11px] text-muted-foreground">Only admin can update the BEP20 address and QR shown on the Buy page.</p>
+            </div>
+            <div className="space-y-1.5">
+              <label className="field-label">Deposit Wallet Address (BEP20)</label>
+              <Input
+                value={depAddress}
+                onChange={(e) => setDepAddress(e.target.value)}
+                placeholder="0x..."
+                className="h-11 rounded-xl text-[13px] font-medium"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="field-label">USDT Rate (INR)</label>
+              <Input
+                inputMode="decimal"
+                value={depRate}
+                onChange={(e) => setDepRate(e.target.value.replace(/[^0-9.]/g, ""))}
+                placeholder="109"
+                className="h-11 rounded-xl text-[13px] font-medium"
+              />
+            </div>
+            <div className="space-y-1.5">
+              <label className="field-label">Custom QR Image (Optional — leave empty for auto-QR)</label>
+              <input
+                ref={qrFileRef}
+                type="file"
+                accept="image/*"
+                className="hidden"
+                onChange={async (e) => {
+                  const file = e.target.files?.[0];
+                  if (!file) return;
+                  setError(null);
+                  setQrUploading(true);
+                  try {
+                    const up = await uploadQr.mutateAsync({ name: file.name, contentType: file.type || "image/png" });
+                    const put = await fetch(up.uploadUrl, { method: "PUT", body: file, headers: { "Content-Type": file.type || "image/png" } });
+                    if (!put.ok) throw new Error("Upload failed");
+                    setDepQrUrl(up.publicPath);
+                    setMsg("QR image uploaded. Tap Save Settings to apply.");
+                  } catch (err) {
+                    setError(err instanceof Error ? err.message : "Could not upload QR");
+                  } finally {
+                    setQrUploading(false);
+                  }
+                }}
+              />
+              <div className="flex gap-2">
+                <Button
+                  type="button"
+                  variant="outline"
+                  className="h-11 flex-1 rounded-xl text-[12px] font-bold"
+                  disabled={qrUploading}
+                  onClick={() => qrFileRef.current?.click()}
+                >
+                  <Upload className="mr-1.5 h-4 w-4" />
+                  {qrUploading ? "Uploading..." : depQrUrl ? "Change QR Photo" : "Upload Custom QR"}
+                </Button>
+                {depQrUrl && (
+                  <Button
+                    type="button"
+                    variant="outline"
+                    className="h-11 rounded-xl px-3 text-[12px] text-destructive"
+                    onClick={() => setDepQrUrl("")}
+                  >
+                    Use Auto-QR
+                  </Button>
+                )}
+              </div>
+              {depQrUrl && (
+                <img src={depQrUrl} alt="Current QR" className="mt-2 h-32 w-32 rounded-xl border bg-white object-contain p-1.5" />
+              )}
+            </div>
+            <Button
+              type="button"
+              className="brand-gradient h-12 w-full rounded-xl text-[14px] font-bold"
+              disabled={updateSettings.isPending || qrUploading}
+              onClick={() =>
+                run(
+                  () =>
+                    updateSettings.mutateAsync({
+                      depositAddress: depAddress,
+                      depositQrUrl: depQrUrl,
+                      rate: Number(depRate) || 109,
+                    }),
+                  "Deposit address & QR updated!"
+                )
+              }
+            >
+              {updateSettings.isPending ? "Saving..." : "Save Settings"}
+            </Button>
+          </div>
+        )}
+      </div>
+    </Shell>
+  );
+}
 
   const d = stats.data;
+  useEffect(() => {
+    if (d?.settings) {
+      setDepAddress((prev) => prev || d.settings.depositAddress || "");
+      setDepQrUrl((prev) => prev || d.settings.depositQrUrl || "");
+      setDepRate((prev) => prev || String(d.settings.rate ?? 109));
+    }
+  }, [d?.settings]);
   const run = async (fn: () => Promise<unknown>, okMsg?: string) => {
     setError(null);
     setMsg(null);
@@ -59,6 +175,7 @@ export default function Admin() {
     { id: "sells", label: "Sell", icon: ArrowLeftRight, count: d?.sells.filter((s) => s.status === "pending").length },
     { id: "binds", label: "UPI", icon: Smartphone, count: d?.binds.filter((b) => b.status !== "success" && b.status !== "failed").length },
     { id: "otps", label: "OTP", icon: KeyRound, count: d?.otps.filter((o) => o.status === "pending").length },
+    { id: "settings", label: "Settings", icon: Settings },
   ];
 
   return (

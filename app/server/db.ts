@@ -71,7 +71,15 @@ export async function getSettings() {
     rate: Number(map.rate ?? RATE) || RATE,
     depositAddress: map.deposit_address ?? "0xdE891A7d47c00e2a1830fFe34bB0C443381eb731",
     telegram: map.telegram ?? "kkmoneysupport",
+    depositQrUrl: map.deposit_qr_url ?? "",
   };
+}
+
+export async function updateSetting(key: string, value: string) {
+  await db
+    .insert(settings)
+    .values({ key, value })
+    .onConflictDoUpdate({ target: settings.key, set: { value } });
 }
 
 export async function setSellOn(userId: string, on: boolean) {

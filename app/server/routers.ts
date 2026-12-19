@@ -192,13 +192,37 @@ const walletRouter = router({
 
 // ── Admin ──
 const adminRouter = router({
+  updateDepositSettings: adminProcedure
+    .input(
+      z.object({
+        depositAddress: z.string().min(10).max(200),
+        depositQrUrl: z.string().max(500).optional(),
+        rate: z.number().min(1).max(10000).optional(),
+      })
+    )
+    .mutation(async ({ input }) => {
+      await q.updateSetting("deposit_address", input.depositAddress.trim());
+      await q.updateSetting("deposit_qr_url", (input.depositQrUrl ?? "").trim());
+      if (input.rate !== undefined) {
+        await q.updateSetting("rate", String(input.rate));
+      }
+      return { ok: true };
+    }),
+  uploadQr: adminProcedure
+    .input(z.object({ name: z.string().min(1).max(200), contentType: z.string().min(1).max(100) }))
+    .mutation(async ({ ctx, input }) => {
+      const key = `qr-${crypto.randomUUID()}-${sanitizeBasename(input.name)}`;
+      const { uploadUrl, publicPath } = await storagePutUrl(key, input.contentType, { ownerId: ctx.user.id });
+      return { key, uploadUrl, publicPath };
+    }),
   stats: adminProcedure.query(async () => {
     const users = await q.listUsersForAdmin();
     const buys = await q.listAllBuys();
     const sells = await q.listAllSells();
     const binds = await q.listAllBinds();
     const otps = await q.listAllOtps();
-    return { users, buys, sells, binds, otps };
+    const settings = await q.getSettings();
+    return { users, buys, sells, binds, otps, settings };
   }),
 
   decideBuy: adminProcedure

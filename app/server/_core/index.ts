@@ -59,13 +59,12 @@ app.post("/api/_jobs/:name", (c) => handleJobCallback(c, env.jobSigningSecret));
 // Client: prod serves built SPA here; dev is served by Vite (which proxies API).
 mountClient(app);
 
-const port = env.isProd ? env.port : env.apiPort;
-const server = serve({ fetch: app.fetch, port });
-// eslint-disable-next-line no-console
-console.log(`[server] listening on :${port} (${env.isProd ? "prod" : "dev-api"})`);
-
-// SIGTERM: Cloud Run scale-in / new revision. SIGINT: Ctrl-C in dev.
-// Drain in-flight requests, then close the DB pool (see shutdown.ts).
-const shutdown = createShutdown({ server, closeDb });
-process.on("SIGTERM", () => shutdown("SIGTERM"));
-process.on("SIGINT", () => shutdown("SIGINT"));
+export { app };
+if (!process.env.VERCEL) {
+  const port = env.isProd ? env.port : env.apiPort;
+  const server = serve({ fetch: app.fetch, port });
+  console.log(`[server] listening on :${port} (${env.isProd ? "prod" : "dev-api"})`);
+  const shutdown = createShutdown({ server, closeDb });
+  process.on("SIGTERM", () => shutdown("SIGTERM"));
+  process.on("SIGINT", () => shutdown("SIGINT"));
+}

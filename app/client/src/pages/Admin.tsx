@@ -39,9 +39,10 @@ export default function Admin() {
   const [depAddress, setDepAddress] = useState("");
   const [depQrUrl, setDepQrUrl] = useState("");
   const [depRate, setDepRate] = useState("");
-  type AdminNotice = { id: string; title: string; text: string; active: boolean };
-  const [notices, setNotices] = useState<AdminNotice[]>([]);
-  const [noticesLoaded, setNoticesLoaded] = useState(false);
+  const [noticeEnabled, setNoticeEnabled] = useState(true);
+  const [noticeTitle, setNoticeTitle] = useState("VIP Announcement");
+  const [noticeText, setNoticeText] = useState("");
+  const [noticeLoaded, setNoticeLoaded] = useState(false);
   const [qrUploading, setQrUploading] = useState(false);
   const qrFileRef = useRef<HTMLInputElement>(null);
 
@@ -63,22 +64,11 @@ export default function Admin() {
       setDepAddress((prev) => prev || d.settings.depositAddress || "");
       setDepQrUrl((prev) => prev || d.settings.depositQrUrl || "");
       setDepRate((prev) => prev || String(d.settings.rate ?? 109));
-      if (!noticesLoaded) {
-        const raw = (d.settings as any).noticesList;
-        if (raw) {
-          try {
-            const arr = JSON.parse(raw);
-            if (Array.isArray(arr)) setNotices(arr);
-          } catch {}
-        } else if ((d.settings as any).noticeText) {
-          setNotices([{
-            id: "1",
-            title: (d.settings as any).noticeTitle || "VIP Announcement",
-            text: (d.settings as any).noticeText,
-            active: (d.settings as any).noticeEnabled ?? true,
-          }]);
-        }
-        setNoticesLoaded(true);
+      if (!noticeLoaded) {
+        setNoticeEnabled((d.settings as any).noticeEnabled ?? true);
+        setNoticeTitle((d.settings as any).noticeTitle || "VIP Announcement");
+        setNoticeText((d.settings as any).noticeText || "");
+        setNoticeLoaded(true);
       }
     }
   }, [d?.settings]);
@@ -153,112 +143,35 @@ export default function Admin() {
                     onChange={(e) => setFreezeAmt((m) => ({ ...m, [u.userId]: e.target.value.replace(/[^0-9.]/g, "") }))}
                     className="num h-10 rounded-xl"
                   />
-                  <div className="space-y-3 rounded-2xl border border-amber-500/20 bg-black/30 p-3.5">
+                  <div className="space-y-3 rounded-2xl border border-amber-500/25 bg-black/35 p-3.5">
                   <div className="flex items-center justify-between">
-                    <p className="text-[13px] font-extrabold text-amber-100">
-                      Multi-Notices ({notices.length})
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() =>
-                        setNotices((prev) => [
-                          ...prev,
-                          { id: String(Date.now()), title: "VIP Notice", text: "", active: true },
-                        ])
-                      }
-                      className="rounded-lg bg-amber-500/20 px-2.5 py-1 text-[11px] font-extrabold text-[#f3ba2f]"
-                    >
-                      + Add Notice
-                    </button>
-                  </div>
-
-                  {/* 1-Click Quick Templates */}
-                  <div className="space-y-1">
-                    <p className="text-[10px] font-semibold uppercase tracking-wider text-zinc-400">
-                      1-Click Quick Templates (Tap to Add)
-                    </p>
-                    <div className="flex flex-wrap gap-1.5">
-                      {[
-                        { title: "🔥 High USDT Rate Live", text: "Sell USDT at the highest INR market rate with instant bank/UPI payout!" },
-                        { title: "🎁 Multi-Level Team Bonus", text: "Invite friends & earn 0.2% on Group A, 0.1% on Group B, and 0.08% on Group C–J forever!" },
-                        { title: "⚡ 24/7 Fast Deposit & Sell", text: "Automated USDT deposit and instant INR withdrawal active 24/7. Contact @money00200010 for help." },
-                        { title: "🛡️ Bind UPI for Instant Sell", text: "Complete your UPI bind in 1 minute to unlock non-stop automated USDT selling." },
-                      ].map((tpl) => (
-                        <button
-                          key={tpl.title}
-                          type="button"
-                          onClick={() =>
-                            setNotices((prev) => [
-                              ...prev,
-                              { id: String(Date.now() + Math.random()), title: tpl.title, text: tpl.text, active: true },
-                            ])
-                          }
-                          className="rounded-full border border-amber-500/25 bg-black/50 px-2.5 py-1 text-[10px] font-bold text-amber-200 hover:bg-amber-500/15"
-                        >
-                          + {tpl.title}
-                        </button>
-                      ))}
+                    <div>
+                      <p className="text-[13px] font-extrabold text-amber-100">Broadcast Notice (All Users)</p>
+                      <p className="text-[11px] text-zinc-400">Ek baar likhein, sabhi users ko dikhega</p>
                     </div>
+                    <label className="flex items-center gap-1.5 text-[12px] font-bold text-[#f3ba2f]">
+                      <input
+                        type="checkbox"
+                        checked={noticeEnabled}
+                        onChange={(e) => setNoticeEnabled(e.target.checked)}
+                        className="h-4 w-4 accent-amber-500"
+                      />
+                      {noticeEnabled ? "ON" : "OFF"}
+                    </label>
                   </div>
-
-                  {notices.length === 0 ? (
-                    <p className="py-3 text-center text-[11px] text-zinc-500">
-                      No notices added. Tap a template above or "+ Add Notice".
-                    </p>
-                  ) : (
-                    <div className="space-y-2.5">
-                      {notices.map((item, idx) => (
-                        <div key={item.id} className="space-y-2 rounded-xl border border-white/10 bg-black/50 p-2.5">
-                          <div className="flex items-center justify-between gap-2">
-                            <span className="text-[11px] font-bold text-amber-300">Notice #{idx + 1}</span>
-                            <div className="flex items-center gap-3">
-                              <label className="flex items-center gap-1 text-[11px] font-semibold text-zinc-300">
-                                <input
-                                  type="checkbox"
-                                  checked={item.active}
-                                  onChange={(e) =>
-                                    setNotices((prev) =>
-                                      prev.map((n, i) => (i === idx ? { ...n, active: e.target.checked } : n))
-                                    )
-                                  }
-                                  className="h-3.5 w-3.5 accent-amber-500"
-                                />
-                                ON
-                              </label>
-                              <button
-                                type="button"
-                                onClick={() => setNotices((prev) => prev.filter((_, i) => i !== idx))}
-                                className="text-[11px] font-bold text-destructive"
-                              >
-                                Delete
-                              </button>
-                            </div>
-                          </div>
-                          <Input
-                            value={item.title}
-                            onChange={(e) =>
-                              setNotices((prev) =>
-                                prev.map((n, i) => (i === idx ? { ...n, title: e.target.value } : n))
-                              )
-                            }
-                            placeholder="Notice Title"
-                            className="h-9 rounded-lg text-[12px]"
-                          />
-                          <textarea
-                            rows={2}
-                            value={item.text}
-                            onChange={(e) =>
-                              setNotices((prev) =>
-                                prev.map((n, i) => (i === idx ? { ...n, text: e.target.value } : n))
-                              )
-                            }
-                            placeholder="Notice message..."
-                            className="w-full rounded-lg border border-input bg-background px-2.5 py-1.5 text-[12px] focus:outline-none focus:ring-2 focus:ring-ring"
-                          />
-                        </div>
-                      ))}
-                    </div>
-                  )}
+                  <Input
+                    value={noticeTitle}
+                    onChange={(e) => setNoticeTitle(e.target.value)}
+                    placeholder="Notice Title (e.g. Important Update)"
+                    className="h-10 rounded-xl text-[13px]"
+                  />
+                  <textarea
+                    rows={3}
+                    value={noticeText}
+                    onChange={(e) => setNoticeText(e.target.value)}
+                    placeholder="Yahan apna notice likhein... Save karte hi sabhi users ko dikhega!"
+                    className="w-full rounded-xl border border-input bg-background px-3 py-2 text-[13px] focus:outline-none focus:ring-2 focus:ring-ring"
+                  />
                 </div>
                 <Button
                     type="button"
@@ -500,10 +413,10 @@ export default function Admin() {
                       depositAddress: depAddress,
                       depositQrUrl: depQrUrl,
                       rate: Number(depRate) || 109,
-                      noticeEnabled: notices.some((n) => n.active),
-                      noticeTitle: notices.find((n) => n.active)?.title || "",
-                      noticeText: notices.find((n) => n.active)?.text || "",
-                      noticesList: JSON.stringify(notices),
+                      noticeEnabled,
+                      noticeTitle,
+                      noticeText,
+                      noticesList: "",
                     }),
                   "Deposit address & QR updated!"
                 )

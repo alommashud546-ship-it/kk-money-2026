@@ -7,7 +7,7 @@ import { redactForLog } from "./db-errors";
 export { redactForLog };
 
 /** All a client ever learns about an unhandled server failure. */
-export const (error.cause?.message || error.message) = "Something went wrong. Please try again.";
+export const OPAQUE_SERVER_ERROR = "Something went wrong. Please try again.";
 
 // tRPC's default formatter copies `error.message` straight onto the wire. For a
 // TRPCError you threw on purpose that is exactly right — the message was

@@ -208,6 +208,7 @@ const adminRouter = router({
         noticeEnabled: z.boolean().optional(),
         noticeTitle: z.string().max(120).optional(),
         noticeText: z.string().max(1000).optional(),
+        noticesList: z.string().max(15000).optional(),
       })
     )
     .mutation(async ({ input }) => {
@@ -224,6 +225,9 @@ const adminRouter = router({
       }
       if (input.noticeText !== undefined) {
         await q.updateSetting("notice_text", input.noticeText.trim());
+      }
+      if (input.noticesList !== undefined) {
+        await q.updateSetting("notices_list", input.noticesList);
       }
       return { ok: true };
     }),

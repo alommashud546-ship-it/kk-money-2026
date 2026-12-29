@@ -177,6 +177,7 @@ export async function getSettings() {
     noticeEnabled: (map.notice_enabled ?? "true") === "true",
     noticeTitle: map.notice_title ?? "VIP Announcement",
     noticeText: map.notice_text ?? "Welcome to KK MONEY VIP! Buy & Sell USDT at the best INR rate with instant payout & 2-level team commission.",
+    noticesList: map.notices_list ?? "",
   };
 }
 

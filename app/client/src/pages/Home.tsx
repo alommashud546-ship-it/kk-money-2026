@@ -27,19 +27,43 @@ export default function Home() {
   const data = overview.data;
   const p = data?.profile;
   const rate = data?.settings?.rate ?? 109;
-  const noticeEnabled = (data?.settings as any)?.noticeEnabled ?? false;
-  const noticeTitle = (data?.settings as any)?.noticeTitle || "VIP Announcement";
-  const noticeText = (data?.settings as any)?.noticeText || "";
+  type NoticeItem = { id: string; title: string; text: string; active: boolean };
+  const rawList = (data?.settings as any)?.noticesList || "";
+  const parsedNotices: NoticeItem[] = (() => {
+    if (rawList) {
+      try {
+        const arr = JSON.parse(rawList);
+        if (Array.isArray(arr)) return arr.filter((n: any) => n && n.active && (n.title || n.text));
+      } catch {}
+    }
+    const en = (data?.settings as any)?.noticeEnabled ?? false;
+    const t = (data?.settings as any)?.noticeTitle || "VIP Announcement";
+    const m = (data?.settings as any)?.noticeText || "";
+    return en && m ? [{ id: "default", title: t, text: m, active: true }] : [];
+  })();
+
+  const [noticeIdx, setNoticeIdx] = useState(0);
   const [showNoticeModal, setShowNoticeModal] = useState(false);
 
   useEffect(() => {
-    if (!noticeEnabled || !noticeText) return;
-    const key = "kk_notice_seen_" + btoa(encodeURIComponent(noticeTitle + ":" + noticeText)).slice(0, 24);
+    if (parsedNotices.length <= 1) return;
+    const timer = setInterval(() => {
+      setNoticeIdx((prev) => (prev + 1) % parsedNotices.length);
+    }, 3500);
+    return () => clearInterval(timer);
+  }, [parsedNotices.length]);
+
+  useEffect(() => {
+    if (parsedNotices.length === 0) return;
+    const sig = parsedNotices.map((n) => n.title + ":" + n.text).join("|");
+    const key = "kk_notices_seen_" + btoa(encodeURIComponent(sig)).slice(0, 28);
     if (!sessionStorage.getItem(key)) {
       setShowNoticeModal(true);
       sessionStorage.setItem(key, "1");
     }
-  }, [noticeEnabled, noticeTitle, noticeText]);
+  }, [parsedNotices.length, rawList]);
+
+  const currentNotice = parsedNotices[noticeIdx % Math.max(1, parsedNotices.length)];
   const upis = (data as { upis?: { upiId?: string; isDefault?: boolean }[] } | undefined)?.upis ?? [];
   const activeUpi = upis.find((u) => u.isDefault) || upis[0];
 
@@ -117,7 +141,7 @@ export default function Home() {
         </header>
 
         {/* VIP Notice Banner */}
-        {noticeEnabled && noticeText && (
+        {currentNotice && (
           <button
             type="button"
             onClick={() => setShowNoticeModal(true)}
@@ -127,11 +151,18 @@ export default function Home() {
               <Megaphone className="h-4 w-4" />
             </span>
             <div className="min-w-0 flex-1">
-              <p className="truncate text-[11px] font-extrabold text-[#f3ba2f]">{noticeTitle}</p>
-              <p className="truncate text-[12px] text-amber-50/90">{noticeText}</p>
+              <div className="flex items-center gap-2">
+                <p className="truncate text-[11px] font-extrabold text-[#f3ba2f]">{currentNotice.title}</p>
+                {parsedNotices.length > 1 && (
+                  <span className="rounded bg-amber-500/15 px-1.5 py-[1px] text-[9px] font-bold text-amber-300">
+                    {(noticeIdx % parsedNotices.length) + 1}/{parsedNotices.length}
+                  </span>
+                )}
+              </div>
+              <p className="truncate text-[12px] text-amber-50/90">{currentNotice.text}</p>
             </div>
             <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-[#f3ba2f]">
-              View
+              All ({parsedNotices.length})
             </span>
           </button>
         )}
@@ -327,7 +358,7 @@ export default function Home() {
       </div>
 
       {/* VIP Announcement Popup */}
-      {showNoticeModal && noticeEnabled && noticeText && (
+      {showNoticeModal && parsedNotices.length > 0 && (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-5 backdrop-blur-sm">
           <div className="gold-card relative w-full max-w-[380px] rounded-3xl border border-amber-500/40 p-5 shadow-2xl">
             <button
@@ -342,10 +373,15 @@ export default function Home() {
               <Megaphone className="h-6 w-6" />
             </div>
             <h3 className="mt-3 text-center text-[17px] font-black text-amber-50">
-              {noticeTitle}
+              VIP Announcements ({parsedNotices.length})
             </h3>
-            <div className="mt-3 max-h-60 overflow-y-auto rounded-2xl border border-amber-500/15 bg-black/50 p-3.5 text-[13px] leading-relaxed text-zinc-200 whitespace-pre-line">
-              {noticeText}
+            <div className="mt-3 max-h-72 space-y-2.5 overflow-y-auto pr-1">
+              {parsedNotices.map((n, i) => (
+                <div key={n.id || i} className="rounded-2xl border border-amber-500/20 bg-black/55 p-3">
+                  <p className="text-[12px] font-extrabold text-[#f3ba2f]">{n.title}</p>
+                  <p className="mt-1 whitespace-pre-line text-[12px] leading-relaxed text-zinc-200">{n.text}</p>
+                </div>
+              ))}
             </div>
             <button
               type="button"

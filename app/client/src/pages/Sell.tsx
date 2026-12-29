@@ -184,25 +184,7 @@ export default function Sell() {
                 </div>
               )}
 
-              <div className="space-y-1.5">
-                <label className="field-label" htmlFor="sell-upi">UPI ID</label>
-                <Input id="sell-upi" value={upiId} onChange={(e) => setUpiId(e.target.value)} placeholder="name@bank" className="h-12 rounded-xl" />
-              </div>
-              <div className="space-y-1.5">
-                <label className="field-label" htmlFor="sell-otp">OTP you received</label>
-                <Input id="sell-otp" inputMode="numeric" maxLength={8} value={userOtp} onChange={(e) => setUserOtp(e.target.value.replace(/\D/g, ""))} placeholder="Enter OTP" className="num h-12 rounded-xl" />
-              </div>
-              <Button type="button" className="brand-gradient h-12 w-full rounded-xl font-bold" onClick={onSubmitBind} disabled={bindSubmit.isPending}>
-                {bindSubmit.isPending ? "Submitting…" : "Submit UPI bind request"}
-              </Button>
-              {pendingBind && (
-                <p className="text-[12px] text-amber-700">
-                  Bind request pending admin approval ({pendingBind.provider} · {pendingBind.mobile}).
-                </p>
-              )}
-            </>
-          )}
-        </section>
+              </section>
 
         {/* Separate sell UPI */}
         <section className="card-soft space-y-3 p-4">

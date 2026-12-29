@@ -184,7 +184,9 @@ export default function Sell() {
                 </div>
               )}
 
-              </section>
+                </>
+)}
+</section>
 
         {/* Separate sell UPI */}
         <section className="card-soft space-y-3 p-4">

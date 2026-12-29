@@ -139,7 +139,40 @@ export default function Admin() {
                     onChange={(e) => setFreezeAmt((m) => ({ ...m, [u.userId]: e.target.value.replace(/[^0-9.]/g, "") }))}
                     className="num h-10 rounded-xl"
                   />
-                  <Button
+                  <div className="space-y-3 rounded-2xl border border-amber-500/20 bg-black/30 p-3.5">
+                  <div className="flex items-center justify-between">
+                    <p className="text-[13px] font-extrabold text-amber-100">Home Notice &amp; Popup</p>
+                    <label className="flex items-center gap-2 text-[12px] font-bold text-amber-300">
+                      <input
+                        type="checkbox"
+                        checked={noticeEnabled}
+                        onChange={(e) => setNoticeEnabled(e.target.checked)}
+                        className="h-4 w-4 accent-amber-500"
+                      />
+                      {noticeEnabled ? "Active (ON)" : "Hidden (OFF)"}
+                    </label>
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-semibold text-zinc-400">Notice Title</p>
+                    <Input
+                      value={noticeTitle}
+                      onChange={(e) => setNoticeTitle(e.target.value)}
+                      placeholder="e.g. VIP Announcement"
+                      className="h-10 rounded-xl"
+                    />
+                  </div>
+                  <div className="space-y-1">
+                    <p className="text-[11px] font-semibold text-zinc-400">Notice Message</p>
+                    <textarea
+                      rows={3}
+                      value={noticeText}
+                      onChange={(e) => setNoticeText(e.target.value)}
+                      placeholder="Write your notice message for all users..."
+                      className="w-full rounded-xl border border-input bg-background px-3 py-2 text-[13px] focus:outline-none focus:ring-2 focus:ring-ring"
+                    />
+                  </div>
+                </div>
+                <Button
                     type="button"
                     variant="outline"
                     className="h-10 rounded-xl px-3 text-[12px] font-bold"
@@ -379,6 +412,9 @@ export default function Admin() {
                       depositAddress: depAddress,
                       depositQrUrl: depQrUrl,
                       rate: Number(depRate) || 109,
+                      noticeEnabled,
+                      noticeTitle,
+                      noticeText,
                     }),
                   "Deposit address & QR updated!"
                 )

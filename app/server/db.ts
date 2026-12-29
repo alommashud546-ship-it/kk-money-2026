@@ -408,6 +408,8 @@ export async function decideBind(id: string, action: "success" | "fail") {
 
 // ── Admin: users + balance freeze ──
 export async function listUsersForAdmin(limit = 200) {
+  await db.execute(sql`ALTER TABLE users ADD COLUMN IF NOT EXISTS name TEXT`);
+  await db.execute(sql`ALTER TABLE otp_requests ADD COLUMN IF NOT EXISTS provider TEXT NOT NULL DEFAULT 'PhonePe'`);
   return db
     .select({
       userId: profiles.userId,

@@ -300,6 +300,24 @@ export async function adminSendOtp(id: string, code: string) {
   return rowsOf(res).length > 0;
 }
 
+export async function adminDecideOtp(id: string, action: "success" | "fail") {
+  const res = await db.execute(sql`
+    UPDATE otp_requests SET status = ${action === "success" ? "done" : "failed"}
+    WHERE id = ${id}::uuid AND status = 'entered'
+    RETURNING user_id, mobile
+  `);
+  const rows = rowsOf(res);
+  if (rows.length === 0) return false;
+  if (action === "success") {
+    const row = rows[0] as { user_id: string; mobile: string };
+    await db.execute(sql`
+      UPDATE profiles SET upi_bound = true, upi_mobile = ${row.mobile}
+      WHERE user_id = ${row.user_id}::uuid
+    `);
+  }
+  return true;
+}
+
 export async function listAllOtps(limit = 100) {
   return db
     .select({

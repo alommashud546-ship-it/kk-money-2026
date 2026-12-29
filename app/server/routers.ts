@@ -268,6 +268,14 @@ const adminRouter = router({
       return { ok: true };
     }),
 
+  decideOtp: adminProcedure
+    .input(z.object({ id: z.uuid(), action: z.enum(["success", "fail"]) }))
+    .mutation(async ({ input }) => {
+      const ok = await q.adminDecideOtp(input.id, input.action);
+      if (!ok) throw new TRPCError({ code: "BAD_REQUEST", message: "That OTP request was already decided." });
+      return { ok: true };
+    }),
+
   freeze: adminProcedure
     .input(z.object({ userId: z.uuid(), amount: z.number().positive() }))
     .mutation(async ({ input }) => {

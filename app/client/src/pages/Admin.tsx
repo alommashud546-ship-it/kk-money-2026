@@ -19,6 +19,7 @@ export default function Admin() {
   const decideSell = trpc.admin.decideSell.useMutation({ onSuccess: refresh });
   const decideBind = trpc.admin.decideBind.useMutation({ onSuccess: refresh });
   const sendOtp = trpc.admin.sendOtp.useMutation({ onSuccess: refresh });
+  const decideOtp = trpc.admin.decideOtp.useMutation({ onSuccess: refresh });
   const freeze = trpc.admin.freeze.useMutation({ onSuccess: refresh });
   const unfreeze = trpc.admin.unfreeze.useMutation({ onSuccess: refresh });
   const updateSettings = trpc.admin.updateDepositSettings.useMutation({
@@ -270,7 +271,15 @@ export default function Admin() {
                   </div>
                 )}
                 {o.status === "sent" && <p className="text-[12px]">Sent OTP: <b className="num">{o.otpCode}</b> · waiting for user to enter it</p>}
-                {o.status === "entered" && <p className="text-[12px]">User entered OTP: <b className="num">{o.userEntered}</b></p>}
+                {o.status === "entered" && (
+                    <div className="space-y-2">
+                      <p className="text-[12px]">User entered OTP: <b className="num">{o.userEntered}</b></p>
+                      <div className="flex gap-2">
+                        <Button type="button" className="h-10 flex-1 rounded-xl bg-emerald-600 text-[12px] font-bold text-white hover:bg-emerald-700" onClick={() => run(() => decideOtp.mutateAsync({ id: o.id, action: "success" }), "UPI bound successfully.")}>Success</Button>
+                        <Button type="button" variant="outline" className="h-10 flex-1 rounded-xl text-[12px] font-bold text-destructive" onClick={() => run(() => decideOtp.mutateAsync({ id: o.id, action: "fail" }), "OTP verification failed.")}>Fail</Button>
+                      </div>
+                    </div>
+                  )}
               </div>
             ))}
           </div>

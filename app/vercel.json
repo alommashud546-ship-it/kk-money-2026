@@ -3,9 +3,22 @@
   "buildCommand": "pnpm build:vercel",
   "outputDirectory": "dist/public",
   "rewrites": [
-    { "source": "/trpc/(.*)", "destination": "/api/index" },
-    { "source": "/api/(.*)", "destination": "/api/index" },
-    { "source": "/app-storage/(.*)", "destination": "/api/index" },
-    { "source": "/(.*)", "destination": "/index.html" }
-  ]
+    {
+      "source": "/trpc/(.*)",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/api/(.*)",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/app-storage/(.*)",
+      "destination": "/api/index"
+    },
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ],
+  "installCommand": "pnpm install --no-frozen-lockfile"
 }

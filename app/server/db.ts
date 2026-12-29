@@ -425,7 +425,6 @@ export async function listUsersForAdmin(limit = 200) {
       emailVerified: profiles.emailVerified,
       createdAt: profiles.createdAt,
       email: users.email,
-      name: users.name,
     })
     .from(profiles)
     .leftJoin(users, eq(users.id, profiles.userId))

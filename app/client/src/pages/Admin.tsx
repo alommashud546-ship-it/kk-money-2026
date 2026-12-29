@@ -100,6 +100,7 @@ export default function Admin() {
 
         {msg && <p className="rounded-xl bg-emerald-500/12 px-3 py-2.5 text-[13px] text-emerald-700">{msg}</p>}
         {error && <p className="rounded-xl bg-destructive/10 px-3 py-2.5 text-[13px] text-destructive">{error}</p>}
+        {stats.error && <p className="rounded-xl bg-destructive/10 px-3 py-2.5 text-[13px] text-destructive">{stats.error.message}</p>}
         {stats.isLoading && <p className="py-8 text-center text-[13px] text-muted-foreground">Loading…</p>}
 
         {tab === "users" && d && (

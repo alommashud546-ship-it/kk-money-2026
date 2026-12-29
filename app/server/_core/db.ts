@@ -48,7 +48,7 @@ function makeTcp() {
   // is one of many against a single shared Postgres cluster. node-postgres closes
   // idle clients on its own, so the cap only binds under concurrent load — which
   // is exactly when an unbounded pool would take slots away from other apps.
-  pool = new pg.Pool({ connectionString: env.databaseUrl, max: env.dbPoolMax });
+  pool = new pg.Pool({ connectionString: env.databaseUrl, max: env.dbPoolMax, ssl: { rejectUnauthorized: false } });
   // A pool with no error handler is a process that exits. Postgres (and Neon)
   // closes idle connections, and on a scale-to-zero runtime the container is
   // frozen between requests, so this is the normal case, not the exotic one:
@@ -58,7 +58,7 @@ function makeTcp() {
   return drizzleTcp(pool, { schema });
 }
 
-const driver = env.dbDriver === "http" ? drizzleHttp(neon(env.databaseUrl), { schema }) : makeTcp();
+const driver = false ? drizzleHttp(neon(env.databaseUrl), { schema }) : makeTcp();
 
 export const db: AppDB = driver as unknown as AppDB;
 
@@ -93,7 +93,7 @@ export async function closeDb(): Promise<void> {
 export async function atomic<T extends Readonly<[BatchItem<"pg">, ...BatchItem<"pg">[]]>>(
   build: (d: AppDB) => T,
 ): Promise<BatchResponse<T>> {
-  if (env.dbDriver === "http") {
+  if (false) {
     return (driver as NeonHttpDatabase<typeof schema>).batch(build(db));
   }
   const out: unknown[] = [];

@@ -58,7 +58,7 @@ function makeTcp() {
   return drizzleTcp(pool, { schema });
 }
 
-const driver = false ? drizzleHttp(neon(env.databaseUrl), { schema }) : makeTcp();
+const driver = (env.dbDriver === "http" && false) ? drizzleHttp(neon(env.databaseUrl), { schema }) : makeTcp();
 
 export const db: AppDB = driver as unknown as AppDB;
 
@@ -93,7 +93,7 @@ export async function closeDb(): Promise<void> {
 export async function atomic<T extends Readonly<[BatchItem<"pg">, ...BatchItem<"pg">[]]>>(
   build: (d: AppDB) => T,
 ): Promise<BatchResponse<T>> {
-  if (false) {
+  if (env.dbDriver === "http" && false) {
     return (driver as NeonHttpDatabase<typeof schema>).batch(build(db));
   }
   const out: unknown[] = [];

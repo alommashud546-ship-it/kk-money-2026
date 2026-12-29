@@ -25,8 +25,6 @@ export default function Sell() {
 
   const [provider, setProvider] = useState(PROVIDERS[0]);
   const [mobile, setMobile] = useState("");
-  const [upiId, setUpiId] = useState("");
-  const [userOtp, setUserOtp] = useState("");
   const [enteredOtp, setEnteredOtp] = useState<Record<string, string>>({});
   const [sellUpi, setSellUpiInput] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -66,22 +64,6 @@ export default function Sell() {
       setMsg("OTP saved. Now submit your UPI details to bind.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not save OTP");
-    }
-  }
-
-  async function onSubmitBind() {
-    setError(null);
-    setMsg(null);
-    if (!/^[0-9]{10}$/.test(mobile)) return setError("Enter a 10-digit mobile number.");
-    if (upiId.trim().length < 4) return setError("Enter your UPI ID.");
-    if (userOtp.trim().length < 4) return setError("Enter the OTP you received.");
-    try {
-      await bindSubmit.mutateAsync({ provider, mobile, upiId: upiId.trim(), userOtp: userOtp.trim() });
-      setMsg("UPI bind request sent to admin for approval.");
-      setUpiId("");
-      setUserOtp("");
-    } catch (err) {
-      setError(err instanceof Error ? err.message : "Could not submit the bind request");
     }
   }
 

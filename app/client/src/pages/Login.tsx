@@ -124,7 +124,7 @@ export default function Login() {
           className="inline-flex items-center gap-2 rounded-full border border-amber-500/25 bg-card px-4 py-2 text-[12px] font-semibold text-[#f3ba2f] transition hover:bg-amber-500/10"
         >
           <Headphones className="h-3.5 w-3.5" />
-          <span>Customer Support: @kkmoneysupport</span>
+          <span>Customer Support: @money00200010</span>
         </a>
       </div>
     </main>

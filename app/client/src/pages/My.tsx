@@ -96,7 +96,7 @@ export default function My() {
           <p className="text-[14px] font-extrabold">Customer service</p>
           <p className="mt-1 text-[12px] text-muted-foreground">Questions about a buy, sell or UPI bind? Message us on Telegram.</p>
           <a href="https://t.me" target="_blank" rel="noreferrer" className="mt-2 inline-block rounded-xl bg-primary/10 px-4 py-2 text-[13px] font-bold text-primary">
-            @kkmoneysupport
+            @money00200010
           </a>
         </section>
 

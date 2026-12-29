@@ -172,6 +172,28 @@ export default function Admin() {
                     placeholder="Yahan apna notice likhein... Save karte hi sabhi users ko dikhega!"
                     className="w-full rounded-xl border border-input bg-background px-3 py-2 text-[13px] focus:outline-none focus:ring-2 focus:ring-ring"
                   />
+                  <Button
+                    type="button"
+                    className="brand-gradient h-11 w-full rounded-xl text-[13px] font-extrabold text-black"
+                    disabled={updateSettings.isPending}
+                    onClick={() =>
+                      run(
+                        () =>
+                          updateSettings.mutateAsync({
+                            depositAddress: depAddress,
+                            depositQrUrl: depQrUrl,
+                            rate: Number(depRate) || 109,
+                            noticeEnabled,
+                            noticeTitle,
+                            noticeText,
+                            noticesList: "",
+                          }),
+                        "Notice published to all users!"
+                      )
+                    }
+                  >
+                    {updateSettings.isPending ? "Publishing..." : "Publish Notice to All Users"}
+                  </Button>
                 </div>
                 <Button
                     type="button"

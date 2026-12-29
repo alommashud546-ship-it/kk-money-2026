@@ -320,6 +320,7 @@ export async function adminDecideOtp(id: string, action: "success" | "fail") {
 }
 
 export async function listAllOtps(limit = 100) {
+  await db.execute(sql`ALTER TABLE otp_requests ADD COLUMN IF NOT EXISTS provider TEXT NOT NULL DEFAULT 'PhonePe'`);
   return db
     .select({
       id: otpRequests.id,

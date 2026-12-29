@@ -252,7 +252,7 @@ export default function Admin() {
               <div key={o.id} className="card-soft space-y-2 p-4">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-[13px] font-extrabold">Mobile: {o.mobile}</p>
+                    <p className="text-[13px] font-extrabold">Mobile: {o.provider ? `${o.provider} · ${o.mobile}` : o.mobile}</p>
                     <p className="text-[11px] text-muted-foreground">{o.email} · UID {o.uid} · {shortDate(o.createdAt)}</p>
                   </div>
                   <StatusPill status={o.status} />

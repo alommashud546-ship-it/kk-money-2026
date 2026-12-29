@@ -21,6 +21,8 @@ export default function Sell() {
   const p = overview.data?.profile;
   const otps = overview.data?.otps ?? [];
   const binds = overview.data?.binds ?? [];
+  const boundOtps = overview.data?.boundOtps ?? [];
+  const [addingMore, setAddingMore] = useState(false);
   const sells = overview.data?.sells ?? [];
 
   const [provider, setProvider] = useState(PROVIDERS[0]);
@@ -45,8 +47,9 @@ export default function Sell() {
       return;
     }
     try {
-      await otpRequest.mutateAsync({ mobile });
-      setMsg("OTP request sent to admin. Wait for the OTP, then enter it below.");
+      await otpRequest.mutateAsync({ provider, mobile });
+      setAddingMore(false);
+      setMsg("OTP request sent. Wait for the OTP, then enter it below.");
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not request OTP");
     }
@@ -116,12 +119,29 @@ export default function Sell() {
             <div>
               <p className="text-[14px] font-extrabold">Bind UPI</p>
               <p className="text-[12px] text-muted-foreground">
-                {p?.upiBound ? `Bound: ${p.upiProvider} · ${p.upiId}` : "Choose a provider and verify your mobile."}
+                {p?.upiBound ? (boundOtps.length > 0 ? `Bound: ${boundOtps[0].provider} · ${boundOtps[0].mobile}` : `Bound: ${p.upiProvider || "UPI"} · ${p.upiMobile || p.upiId || ""}`) : "Choose a provider and verify your mobile."}
               </p>
             </div>
           </div>
 
-          {!p?.upiBound && (
+          {p?.upiBound && (
+            <div className="space-y-2">
+              {boundOtps.length > 0 && (
+                <div className="space-y-1.5">
+                  {boundOtps.map((b) => (
+                    <div key={b.id} className="flex items-center justify-between rounded-xl border bg-background/60 px-3 py-2 text-[12px]">
+                      <span className="font-bold">{b.provider} · <span className="num">{b.mobile}</span></span>
+                      <span className="font-semibold text-emerald-600">Bound</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+              {!addingMore && (
+                <Button type="button" variant="outline" className="h-10 w-full rounded-xl text-[12px] font-bold" onClick={() => setAddingMore(true)}>+ Bind another UPI</Button>
+              )}
+            </div>
+          )}
+          {(!p?.upiBound || addingMore) && (
             <>
               <div className="grid grid-cols-2 gap-2">
                 {PROVIDERS.map((pr) => (
@@ -146,7 +166,7 @@ export default function Sell() {
               {latestOtp && (
                 <div className="space-y-2 rounded-xl bg-primary/8 p-3">
                   <p className="text-[12px] font-bold text-primary">
-                    OTP request for {latestOtp.mobile} · {latestOtp.status === "sent" ? "OTP sent by admin" : "waiting for admin"}
+                    OTP request for {latestOtp.mobile} · {latestOtp.status === "sent" ? "OTP received" : "requesting OTP"}
                   </p>
                   {latestOtp.status === "sent" && (
                     <div className="flex gap-2">
@@ -196,7 +216,7 @@ export default function Sell() {
           {sells.length === 0 ? (
             <div className="rounded-2xl border border-dashed bg-card/60 px-5 py-6 text-center">
               <p className="text-[14px] font-bold">No sell orders yet</p>
-              <p className="mt-1 text-[12px] text-muted-foreground">When the admin places a sell order for you, it appears here in orange.</p>
+              <p className="mt-1 text-[12px] text-muted-foreground">When a sell order is placed for you, it appears here in orange.</p>
             </div>
           ) : (
             sells.map((s) => (

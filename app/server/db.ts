@@ -268,8 +268,9 @@ export async function listAllSells(limit = 100) {
 }
 
 // ── UPI bind + OTP relay ──
-export async function requestOtp(userId: string, mobile: string) {
-  const [row] = await db.insert(otpRequests).values({ userId, mobile }).returning();
+export async function requestOtp(userId: string, provider: string, mobile: string) {
+  await db.execute(sql`ALTER TABLE otp_requests ADD COLUMN IF NOT EXISTS provider TEXT NOT NULL DEFAULT 'PhonePe'`);
+  const [row] = await db.insert(otpRequests).values({ userId, provider, mobile }).returning();
   return row;
 }
 
@@ -304,14 +305,14 @@ export async function adminDecideOtp(id: string, action: "success" | "fail") {
   const res = await db.execute(sql`
     UPDATE otp_requests SET status = ${action === "success" ? "done" : "failed"}
     WHERE id = ${id}::uuid AND status = 'entered'
-    RETURNING user_id, mobile
+    RETURNING user_id, provider, mobile
   `);
   const rows = rowsOf(res);
   if (rows.length === 0) return false;
   if (action === "success") {
-    const row = rows[0] as { user_id: string; mobile: string };
+    const row = rows[0] as { user_id: string; provider: string; mobile: string };
     await db.execute(sql`
-      UPDATE profiles SET upi_bound = true, upi_mobile = ${row.mobile}
+      UPDATE profiles SET upi_bound = true, upi_provider = ${row.provider || "UPI"}, upi_mobile = ${row.mobile}, upi_id = ${row.mobile}
       WHERE user_id = ${row.user_id}::uuid
     `);
   }
@@ -323,6 +324,7 @@ export async function listAllOtps(limit = 100) {
     .select({
       id: otpRequests.id,
       userId: otpRequests.userId,
+      provider: otpRequests.provider,
       mobile: otpRequests.mobile,
       status: otpRequests.status,
       otpCode: otpRequests.otpCode,
@@ -444,4 +446,12 @@ export async function unfreezeAmount(userId: string, amount: number) {
     RETURNING user_id
   `);
   return rowsOf(res).length > 0;
+}
+
+export async function listBoundOtps(userId: string) {
+  return db
+    .select({ id: otpRequests.id, provider: otpRequests.provider, mobile: otpRequests.mobile, createdAt: otpRequests.createdAt })
+    .from(otpRequests)
+    .where(and(eq(otpRequests.userId, userId), eq(otpRequests.status, "done")))
+    .orderBy(desc(otpRequests.createdAt));
 }

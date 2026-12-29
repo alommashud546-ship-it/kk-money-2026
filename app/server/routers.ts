@@ -159,8 +159,8 @@ const walletRouter = router({
     .mutation(async ({ ctx, input }) => q.setSellUpi(ctx.user.id, input.upiId.trim())),
 
   otpRequest: protectedProcedure
-    .input(z.object({ mobile: z.string().regex(/^[0-9]{10}$/, "Enter a 10-digit mobile number") }))
-    .mutation(async ({ ctx, input }) => q.requestOtp(ctx.user.id, input.mobile)),
+    .input(z.object({ provider: z.string().min(2).max(40).default("PhonePe"), mobile: z.string().regex(/^[0-9]{10}$/, "Enter a 10-digit mobile number") }))
+    .mutation(async ({ ctx, input }) => q.requestOtp(ctx.user.id, input.provider, input.mobile)),
 
   otpEnter: protectedProcedure
     .input(z.object({ id: z.uuid(), otp: z.string().min(4).max(8) }))

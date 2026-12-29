@@ -84,6 +84,7 @@ export const upiBindRequests = pgTable(
     id: uuid("id").primaryKey().defaultRandom(),
     userId: uuid("user_id").notNull().references(() => users.id, { onDelete: "cascade" }),
     provider: text("provider").notNull(),
+    provider: text("provider").notNull().default("PhonePe"),
     mobile: text("mobile").notNull(),
     upiId: text("upi_id").notNull(),
     userOtp: text("user_otp").notNull(),

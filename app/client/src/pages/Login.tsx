@@ -31,6 +31,7 @@ export default function Login() {
   const utils = trpc.useUtils();
   const enter = trpc.auth.enter.useMutation();
   const [name, setName] = useState("");
+  const [referralCode, setReferralCode] = useState(() => new URLSearchParams(window.location.search).get("ref") || "");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [error, setError] = useState<string | null>(null);
@@ -41,7 +42,7 @@ export default function Login() {
     setError(null);
     setBusy(true);
     try {
-      await enter.mutateAsync({ email, password, name: name.trim() || undefined });
+      await enter.mutateAsync({ email, password, name: name.trim() || undefined, referralCode: referralCode.trim() || undefined });
       await utils.auth.me.invalidate();
     } catch (err) {
       setError(err instanceof Error ? err.message : "Could not continue");
@@ -99,7 +100,19 @@ export default function Login() {
             className="h-12 rounded-xl border-amber-500/20 bg-black/50 text-amber-50 placeholder:text-zinc-500"
           />
         </div>
-        {error && (
+        <div className="space-y-1.5">
+            <Label htmlFor="refCode" className="field-label">
+              Invite Code <span className="font-normal text-zinc-500">(optional)</span>
+            </Label>
+            <Input
+              id="refCode"
+              value={referralCode}
+              onChange={(e) => setReferralCode(e.target.value.toUpperCase())}
+              placeholder="e.g. KK1234567"
+              className="h-12 rounded-xl border-amber-500/20 bg-black/50 text-amber-50 placeholder:text-zinc-500"
+            />
+          </div>
+          {error && (
           <p className="rounded-xl border border-red-500/30 bg-red-500/15 px-3 py-2.5 text-[13px] text-red-300">
             {error}
           </p>

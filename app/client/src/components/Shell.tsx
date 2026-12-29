@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 import { Link, useLocation } from "wouter";
-import { Home, ReceiptText, ArrowLeftRight, User, ShieldCheck } from "lucide-react";
+import { Home, ReceiptText, ArrowLeftRight, Gift, User, ShieldCheck } from "lucide-react";
 import { useAuth } from "@/_core/useAuth";
 
 export function TopBar({ title, back, right }: { title?: string; back?: string; right?: ReactNode }) {
@@ -23,6 +23,7 @@ const NAV = [
   { to: "/", label: "Home", icon: Home },
   { to: "/sell", label: "Trade", icon: ArrowLeftRight },
   { to: "/orders", label: "History", icon: ReceiptText },
+  { to: "/invite", label: "Invite", icon: Gift },
   { to: "/my", label: "Account", icon: User },
 ];
 

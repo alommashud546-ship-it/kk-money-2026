@@ -28,6 +28,7 @@ const authRouter = router({
       try {
         const user = await registerLocalUser(input.email, input.password, input.name);
         await q.ensureProfile(user.id, user.email);
+        await q.applyReferralCode(user.id, input.referralCode);
         await q.ensureAdmin(user.id, user.email);
         await q.markEmailVerified(user.id);
         const session = await openSessionForEmail(ctx.c, user.email);
@@ -46,6 +47,7 @@ const authRouter = router({
         email: z.email().max(254),
         password: z.string().min(8).max(128),
         name: z.string().max(80).optional(),
+        referralCode: z.string().max(30).optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -180,6 +182,11 @@ const walletRouter = router({
       }),
     )
     .mutation(async ({ ctx, input }) => q.submitBind({ userId: ctx.user.id, ...input })),
+
+  inviteStats: protectedProcedure.query(async ({ ctx }) => {
+    await q.ensureProfile(ctx.user.id, ctx.user.email);
+    return q.getInviteStats(ctx.user.id);
+  }),
 
   uploadProof: protectedProcedure
     .input(z.object({ name: z.string().min(1).max(200), contentType: z.string().min(1).max(100) }))

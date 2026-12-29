@@ -41,6 +41,8 @@ export const profiles = pgTable(
     sellUpiId: text("sell_upi_id"),
     upiBound: boolean("upi_bound").notNull().default(false),
     emailVerified: boolean("email_verified").notNull().default(false),
+  referredBy: text("referred_by"),
+  commissionCents: bigint("commission_cents", { mode: "number" }).notNull().default(0),
     verifyCode: text("verify_code"),
     verifyExpiresAt: timestamp("verify_expires_at", { withTimezone: true }),
     createdAt: timestamp("created_at", { withTimezone: true }).notNull().defaultNow(),

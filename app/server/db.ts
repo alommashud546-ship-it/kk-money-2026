@@ -39,7 +39,109 @@ export async function getProfile(userId: string) {
 }
 
 /** Create the profile row for a user if it is missing (idempotent). */
+
+let refColsReady = false;
+export async function ensureReferralCols() {
+  if (refColsReady) return;
+  try {
+    await db.execute(sql`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS referred_by TEXT`);
+    await db.execute(sql`ALTER TABLE profiles ADD COLUMN IF NOT EXISTS commission_cents BIGINT NOT NULL DEFAULT 0`);
+    refColsReady = true;
+  } catch {}
+}
+
+export async function applyReferralCode(userId: string, rawCode?: string) {
+  await ensureReferralCols();
+  const code = (rawCode ?? "").trim().toUpperCase();
+  if (!code) return;
+  const me = await getProfile(userId);
+  if (!me || me.referredBy || me.uid === code) return;
+  const [inviter] = await db.select().from(profiles).where(eq(profiles.uid, code)).limit(1);
+  if (!inviter || inviter.userId === userId) return;
+  await db.execute(sql`UPDATE profiles SET referred_by = ${inviter.uid} WHERE user_id = ${userId}::uuid AND referred_by IS NULL`);
+}
+
+async function payTeamCommission(traderUserId: string, inrPaise: number) {
+  await ensureReferralCols();
+  if (inrPaise <= 0) return;
+  const all = await db.select({ userId: profiles.userId, uid: profiles.uid, referredBy: profiles.referredBy }).from(profiles);
+  const byUid = new Map(all.map((u) => [u.uid, u]));
+  const trader = all.find((u) => u.userId === traderUserId);
+  if (!trader?.referredBy) return;
+
+  const rates = [0.002, 0.001, 0.0008, 0.0008, 0.0008, 0.0008, 0.0008, 0.0008, 0.0008, 0.0008];
+  const visited = new Set([traderUserId]);
+  let nextUid: string | null = trader.referredBy;
+
+  for (let level = 0; level < rates.length && nextUid; level++) {
+    const upline = byUid.get(nextUid);
+    if (!upline || visited.has(upline.userId)) break;
+    visited.add(upline.userId);
+    const comm = Math.floor(inrPaise * rates[level]);
+    if (comm > 0) {
+      await db.execute(sql`UPDATE profiles SET balance_cents = balance_cents + ${comm}, commission_cents = COALESCE(commission_cents, 0) + ${comm} WHERE user_id = ${upline.userId}::uuid`);
+    }
+    nextUid = upline.referredBy;
+  }
+}
+
+export async function getInviteStats(userId: string) {
+  await ensureReferralCols();
+  const me = await getProfile(userId);
+  if (!me) return { uid: "", referredBy: null, commissionCents: 0, groupACount: 0, groupBCount: 0, groupCCount: 0, members: [] };
+  const all = await db.select({
+    userId: profiles.userId,
+    uid: profiles.uid,
+    referredBy: profiles.referredBy,
+    createdAt: profiles.createdAt,
+    email: users.email,
+  }).from(profiles).leftJoin(users, eq(users.id, profiles.userId));
+
+  const mask = (em: string | null) => {
+    if (!em) return "Member";
+    const [n, d] = em.split("@");
+    return n.slice(0, 2) + "***@" + (d || "mail.com");
+  };
+
+  const labels = ["Group A (0.2%)", "Group B (0.1%)", "Group C (0.08%)", "Group D (0.08%)", "Group E (0.08%)", "Group F (0.08%)", "Group G (0.08%)", "Group H (0.08%)", "Group I (0.08%)", "Group J (0.08%)"];
+  const visited = new Set([me.uid]);
+  let currentLevelUids = new Set([me.uid]);
+  let groupACount = 0;
+  let groupBCount = 0;
+  let groupCCount = 0;
+  const members: Array<{ uid: string; level: string; email: string; createdAt: Date }> = [];
+
+  for (let lvl = 0; lvl < labels.length; lvl++) {
+    const levelMembers = all.filter((u) => u.referredBy && currentLevelUids.has(u.referredBy) && !visited.has(u.uid));
+    if (levelMembers.length === 0) break;
+    if (lvl === 0) groupACount = levelMembers.length;
+    else if (lvl === 1) groupBCount = levelMembers.length;
+    else groupCCount += levelMembers.length;
+
+    const nextUids = new Set<string>();
+    for (const m of levelMembers) {
+      visited.add(m.uid);
+      nextUids.add(m.uid);
+      members.push({ uid: m.uid, level: labels[lvl], email: mask(m.email), createdAt: m.createdAt });
+    }
+    currentLevelUids = nextUids;
+  }
+
+  members.sort((a, b) => new Date(b.createdAt).getTime() - new Date(a.createdAt).getTime());
+
+  return {
+    uid: me.uid,
+    referredBy: me.referredBy ?? null,
+    commissionCents: Number((me as any).commissionCents ?? 0),
+    groupACount,
+    groupBCount,
+    groupCCount,
+    members: members.slice(0, 50),
+  };
+}
+
 export async function ensureProfile(userId: string, _email: string) {
+  await ensureReferralCols();
   const existing = await getProfile(userId);
   if (existing) return existing;
   for (let i = 0; i < 5; i++) {
@@ -193,9 +295,14 @@ export async function decideBuy(id: string, action: "success" | "fail") {
       )
       UPDATE profiles SET balance_cents = balance_cents + r.inr_paise
       FROM r WHERE profiles.user_id = r.user_id
-      RETURNING profiles.user_id
+      RETURNING profiles.user_id, r.user_id AS trader_id, r.inr_paise
     `);
-    return rowsOf(res).length > 0;
+    const rows = rowsOf(res);
+    if (rows.length > 0) {
+      await payTeamCommission(String(rows[0].trader_id), Number(rows[0].inr_paise));
+      return true;
+    }
+    return false;
   }
   const res = await db.execute(sql`
     UPDATE buy_requests SET status = 'failed', decided_at = now()
@@ -239,9 +346,14 @@ export async function decideSell(id: string, action: "success" | "fail") {
   const res = await db.execute(sql`
     UPDATE sell_requests SET status = 'success', decided_at = now()
     WHERE id = ${id}::uuid AND status = 'pending'
-    RETURNING id
+    RETURNING id, user_id, inr_paise
   `);
-  return rowsOf(res).length > 0;
+  const rows = rowsOf(res);
+  if (rows.length > 0) {
+    await payTeamCommission(String(rows[0].user_id), Number(rows[0].inr_paise));
+    return true;
+  }
+  return false;
 }
 
 export async function listSells(userId: string) {

@@ -6,6 +6,7 @@ import Buy from "./pages/Buy";
 import Sell from "./pages/Sell";
 import Orders from "./pages/Orders";
 import My from "./pages/My";
+import Invite from "./pages/Invite";
 import Admin from "./pages/Admin";
 
 // Agent wires business routes here (wouter).
@@ -32,6 +33,11 @@ export default function App() {
       <Route path="/orders">
         <Protected>
           <Orders />
+        </Protected>
+      </Route>
+      <Route path="/invite">
+        <Protected>
+          <Invite />
         </Protected>
       </Route>
       <Route path="/my">

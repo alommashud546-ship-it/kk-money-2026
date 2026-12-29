@@ -174,6 +174,9 @@ export async function getSettings() {
     depositAddress: map.deposit_address ?? "0xdE891A7d47c00e2a1830fFe34bB0C443381eb731",
     telegram: map.telegram ?? "kkmoneysupport",
     depositQrUrl: map.deposit_qr_url ?? "",
+    noticeEnabled: (map.notice_enabled ?? "true") === "true",
+    noticeTitle: map.notice_title ?? "VIP Announcement",
+    noticeText: map.notice_text ?? "Welcome to KK MONEY VIP! Buy & Sell USDT at the best INR rate with instant payout & 2-level team commission.",
   };
 }
 

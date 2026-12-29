@@ -1,3 +1,4 @@
+import { useEffect, useState } from "react";
 import { Link } from "wouter";
 import {
   ArrowUpRight,
@@ -12,6 +13,8 @@ import {
   AlertCircle,
   Snowflake,
   Activity,
+  Megaphone,
+  X,
 } from "lucide-react";
 import { trpc } from "@/_core/trpc";
 import { useAuth } from "@/_core/useAuth";
@@ -24,6 +27,19 @@ export default function Home() {
   const data = overview.data;
   const p = data?.profile;
   const rate = data?.settings?.rate ?? 109;
+  const noticeEnabled = (data?.settings as any)?.noticeEnabled ?? false;
+  const noticeTitle = (data?.settings as any)?.noticeTitle || "VIP Announcement";
+  const noticeText = (data?.settings as any)?.noticeText || "";
+  const [showNoticeModal, setShowNoticeModal] = useState(false);
+
+  useEffect(() => {
+    if (!noticeEnabled || !noticeText) return;
+    const key = "kk_notice_seen_" + btoa(encodeURIComponent(noticeTitle + ":" + noticeText)).slice(0, 24);
+    if (!sessionStorage.getItem(key)) {
+      setShowNoticeModal(true);
+      sessionStorage.setItem(key, "1");
+    }
+  }, [noticeEnabled, noticeTitle, noticeText]);
   const upis = (data as { upis?: { upiId?: string; isDefault?: boolean }[] } | undefined)?.upis ?? [];
   const activeUpi = upis.find((u) => u.isDefault) || upis[0];
 
@@ -99,6 +115,26 @@ export default function Home() {
             </Link>
           </div>
         </header>
+
+        {/* VIP Notice Banner */}
+        {noticeEnabled && noticeText && (
+          <button
+            type="button"
+            onClick={() => setShowNoticeModal(true)}
+            className="gold-card flex w-full items-center gap-3 rounded-2xl border border-amber-500/35 px-3.5 py-2.5 text-left transition active:scale-[0.99]"
+          >
+            <span className="grid h-8 w-8 shrink-0 place-items-center rounded-xl bg-amber-500/15 text-[#f3ba2f]">
+              <Megaphone className="h-4 w-4" />
+            </span>
+            <div className="min-w-0 flex-1">
+              <p className="truncate text-[11px] font-extrabold text-[#f3ba2f]">{noticeTitle}</p>
+              <p className="truncate text-[12px] text-amber-50/90">{noticeText}</p>
+            </div>
+            <span className="shrink-0 rounded-full bg-amber-500/15 px-2 py-0.5 text-[10px] font-bold text-[#f3ba2f]">
+              View
+            </span>
+          </button>
+        )}
 
         {/* Total INR Balance Card */}
         <section className="gold-card relative overflow-hidden rounded-3xl p-5">
@@ -289,6 +325,38 @@ export default function Home() {
           )}
         </section>
       </div>
+
+      {/* VIP Announcement Popup */}
+      {showNoticeModal && noticeEnabled && noticeText && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/80 px-5 backdrop-blur-sm">
+          <div className="gold-card relative w-full max-w-[380px] rounded-3xl border border-amber-500/40 p-5 shadow-2xl">
+            <button
+              type="button"
+              onClick={() => setShowNoticeModal(false)}
+              aria-label="Close notice"
+              className="absolute right-4 top-4 grid h-8 w-8 place-items-center rounded-full bg-white/5 text-zinc-400 hover:text-white"
+            >
+              <X className="h-4 w-4" />
+            </button>
+            <div className="mx-auto grid h-12 w-12 place-items-center rounded-2xl bg-amber-500/15 text-[#f3ba2f]">
+              <Megaphone className="h-6 w-6" />
+            </div>
+            <h3 className="mt-3 text-center text-[17px] font-black text-amber-50">
+              {noticeTitle}
+            </h3>
+            <div className="mt-3 max-h-60 overflow-y-auto rounded-2xl border border-amber-500/15 bg-black/50 p-3.5 text-[13px] leading-relaxed text-zinc-200 whitespace-pre-line">
+              {noticeText}
+            </div>
+            <button
+              type="button"
+              onClick={() => setShowNoticeModal(false)}
+              className="brand-gradient brand-glow mt-4 h-11 w-full rounded-xl text-[14px] font-extrabold text-black"
+            >
+              Got it
+            </button>
+          </div>
+        </div>
+      )}
 
       {/* Floating Customer Support Pill */}
       <a

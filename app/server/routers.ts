@@ -205,6 +205,9 @@ const adminRouter = router({
         depositAddress: z.string().min(10).max(200),
         depositQrUrl: z.string().max(500).optional(),
         rate: z.number().min(1).max(10000).optional(),
+        noticeEnabled: z.boolean().optional(),
+        noticeTitle: z.string().max(120).optional(),
+        noticeText: z.string().max(1000).optional(),
       })
     )
     .mutation(async ({ input }) => {
@@ -212,6 +215,15 @@ const adminRouter = router({
       await q.updateSetting("deposit_qr_url", (input.depositQrUrl ?? "").trim());
       if (input.rate !== undefined) {
         await q.updateSetting("rate", String(input.rate));
+      }
+      if (input.noticeEnabled !== undefined) {
+        await q.updateSetting("notice_enabled", String(input.noticeEnabled));
+      }
+      if (input.noticeTitle !== undefined) {
+        await q.updateSetting("notice_title", input.noticeTitle.trim());
+      }
+      if (input.noticeText !== undefined) {
+        await q.updateSetting("notice_text", input.noticeText.trim());
       }
       return { ok: true };
     }),

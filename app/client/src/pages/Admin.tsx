@@ -39,6 +39,9 @@ export default function Admin() {
   const [depAddress, setDepAddress] = useState("");
   const [depQrUrl, setDepQrUrl] = useState("");
   const [depRate, setDepRate] = useState("");
+  const [noticeEnabled, setNoticeEnabled] = useState(true);
+  const [noticeTitle, setNoticeTitle] = useState("");
+  const [noticeText, setNoticeText] = useState("");
   const [qrUploading, setQrUploading] = useState(false);
   const qrFileRef = useRef<HTMLInputElement>(null);
 
@@ -60,6 +63,9 @@ export default function Admin() {
       setDepAddress((prev) => prev || d.settings.depositAddress || "");
       setDepQrUrl((prev) => prev || d.settings.depositQrUrl || "");
       setDepRate((prev) => prev || String(d.settings.rate ?? 109));
+      setNoticeEnabled((d.settings as any).noticeEnabled ?? true);
+      setNoticeTitle((prev) => prev || (d.settings as any).noticeTitle || "VIP Announcement");
+      setNoticeText((prev) => prev || (d.settings as any).noticeText || "");
     }
   }, [d?.settings]);
   const run = async (fn: () => Promise<unknown>, okMsg?: string) => {

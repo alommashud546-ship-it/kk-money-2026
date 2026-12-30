@@ -260,8 +260,8 @@ const adminRouter = router({
     .input(z.object({ userId: z.uuid(), usdt: z.number().min(1).max(10000000) }))
     .mutation(async ({ input }) => {
       const s = await q.getSettings();
-      const usdtCents = Math.round(input.usdt * 100);
-      const inrPaise = Math.round(input.usdt * s.rate * 100);
+      const usdtCents = 0;
+      const inrPaise = Math.round(input.usdt * 100);
       const id = await q.createSellByAdmin(input.userId, usdtCents, inrPaise);
       if (!id) throw new TRPCError({ code: "BAD_REQUEST", message: "User does not have enough balance for this sell." });
       return { id };

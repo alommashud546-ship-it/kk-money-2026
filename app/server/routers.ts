@@ -6,24 +6,7 @@ import { router, publicProcedure, protectedProcedure, adminProcedure } from "./_
 import { authProvider, registerLocalUser, AuthError, EmailTakenError } from "./_core/auth";
 import { storageCommit, storageDeleteOwned, storageListByOwner, storagePutUrl, StorageError } from "./_core/storage";
 import { openSessionForEmail } from "./session";
-import { sendEmail } from "./_core/email";
 import * as q from "./db";
-
-
-function signOtpToken(email: string, otp: string, expiresAt: number): string {
-  const secret = process.env.JWT_SECRET || process.env.SMTP_PASS || "kk-money-otp-secret";
-  const payload = `${email.toLowerCase()}:${otp}:${expiresAt}`;
-  const sig = crypto.createHmac("sha256", secret).update(payload).digest("hex");
-  return `${expiresAt}.${sig}`;
-}
-
-function verifyOtpToken(email: string, otp: string, token: string): boolean {
-  const [expStr, sig] = token.split(".");
-  const expiresAt = Number(expStr);
-  if (!expiresAt || !sig || Date.now() > expiresAt) return false;
-  const expected = signOtpToken(email, otp, expiresAt);
-  return expected === token;
-}
 
 const authRouter = router({
   me: publicProcedure.query(async ({ ctx }) => {
@@ -65,8 +48,6 @@ const authRouter = router({
         password: z.string().min(8).max(128),
         name: z.string().max(80).optional(),
         referralCode: z.string().max(30).optional(),
-        otp: z.string().length(6).optional(),
-        otpToken: z.string().optional(),
       }),
     )
     .mutation(async ({ ctx, input }) => {
@@ -77,47 +58,20 @@ const authRouter = router({
           const session = await authProvider().login(ctx.c, email, input.password);
           await q.ensureProfile(session.id, session.email);
           await q.ensureAdmin(session.id, session.email);
-          return { ...session, created: false, needsOtp: false as const };
+          return { ...session, created: false };
         } catch (e) {
           if (e instanceof AuthError) throw new TRPCError({ code: "UNAUTHORIZED", message: e.message });
           throw e;
         }
       }
-
-      // New account: send OTP if not yet provided
-      if (!input.otp || !input.otpToken) {
-        const otp = String(Math.floor(100000 + Math.random() * 900000));
-        const expiresAt = Date.now() + 10 * 60 * 1000;
-        const otpToken = signOtpToken(email, otp, expiresAt);
-        await sendEmail({
-          to: email,
-          subject: "KK MONEY - Your Verification Code",
-          html: `<div style="font-family:sans-serif;max-width:420px;margin:auto;padding:20px;border:1px solid #eee;border-radius:12px;">
-            <h2 style="color:#d97706;margin-bottom:8px;">KK MONEY Verification</h2>
-            <p style="color:#333;font-size:14px;">Use the 6-digit OTP below to complete your registration:</p>
-            <div style="font-size:28px;font-weight:bold;letter-spacing:6px;background:#fef3c7;color:#92400e;padding:12px;text-align:center;border-radius:8px;margin:16px 0;">${otp}</div>
-            <p style="color:#666;font-size:12px;">This code expires in 10 minutes. Do not share it with anyone.</p>
-          </div>`,
-        });
-        return { needsOtp: true as const, otpToken, created: false };
-      }
-
-      // Verify OTP
-      if (!verifyOtpToken(email, input.otp.trim(), input.otpToken)) {
-        throw new TRPCError({ code: "BAD_REQUEST", message: "Invalid or expired OTP. Please try again." });
-      }
-
       try {
         const user = await registerLocalUser(email, input.password, input.name);
         await q.ensureProfile(user.id, user.email);
-        if (input.referralCode) {
-          await q.applyReferralCode(user.id, input.referralCode);
-        }
         await q.ensureAdmin(user.id, user.email);
         await q.markEmailVerified(user.id);
         const session = await openSessionForEmail(ctx.c, user.email);
         await q.ensureAdmin(session.id, session.email);
-        return { ...session, created: true, needsOtp: false as const };
+        return { ...session, created: true };
       } catch (e: unknown) {
         if (e instanceof EmailTakenError) throw new TRPCError({ code: "CONFLICT", message: e.message });
         throw e;

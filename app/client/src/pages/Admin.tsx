@@ -215,7 +215,7 @@ export default function Admin() {
                 <div className="flex gap-2">
                   <Input
                     inputMode="decimal"
-                    placeholder="Sell USDT"
+                    placeholder="Sell INR (₹)"
                     value={sellAmt[u.userId] ?? ""}
                     onChange={(e) => setSellAmt((m) => ({ ...m, [u.userId]: e.target.value.replace(/[^0-9.]/g, "") }))}
                     className="num h-10 rounded-xl"

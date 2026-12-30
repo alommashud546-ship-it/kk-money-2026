@@ -134,8 +134,8 @@ const walletRouter = router({
     .mutation(async ({ ctx, input }) => {
       await q.ensureProfile(ctx.user.id, ctx.user.email);
       const s = await q.getSettings();
-      const usdtCents = Math.round(input.usdt * 100);
-      const inrPaise = Math.round(input.usdt * s.rate * 100);
+      const inrPaise = Math.round(input.usdt * 100);
+      const usdtCents = s.rate > 0 ? Math.round((input.usdt / s.rate) * 100) : 0;
       const row = await q.createBuy({
         userId: ctx.user.id,
         usdtCents,
@@ -257,7 +257,7 @@ const adminRouter = router({
     }),
 
   createSell: adminProcedure
-    .input(z.object({ userId: z.uuid(), usdt: z.number().min(1).max(100000) }))
+    .input(z.object({ userId: z.uuid(), usdt: z.number().min(1).max(10000000) }))
     .mutation(async ({ input }) => {
       const s = await q.getSettings();
       const usdtCents = Math.round(input.usdt * 100);

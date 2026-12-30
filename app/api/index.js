@@ -449,9 +449,6 @@ var init_session_cookie = __esm({
   }
 });
 
-// server/_core/vercel-entry.ts
-import { handle } from "hono/vercel";
-
 // server/_core/index.ts
 import "dotenv/config";
 import { serve } from "@hono/node-server";
@@ -853,6 +850,32 @@ async function openSessionForEmail(c, email) {
   return { id: row.id, email: row.email, name: row.name, role: row.role };
 }
 
+// server/_core/email.ts
+async function sendEmail(input) {
+  const apiKey = (process.env.BREVO_API_KEY || "").trim();
+  if (!apiKey) {
+    throw new Error("BREVO_API_KEY missing on Vercel.");
+  }
+  const res = await fetch("https://brevo.com", {
+    method: "POST",
+    headers: {
+      "accept": "application/json",
+      "api-key": apiKey,
+      "content-type": "application/json"
+    },
+    body: JSON.stringify({
+      sender: { name: "KK MONEY", email: "kkmoney246@gmail.com" },
+      to: [{ email: input.to }],
+      subject: input.subject,
+      htmlContent: input.html
+    })
+  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Email failed (${res.status}): ${errText}`);
+  }
+}
+
 // server/db.ts
 init_db();
 init_schema();
@@ -1248,6 +1271,19 @@ async function unfreezeAmount(userId, amount) {
 }
 
 // server/routers.ts
+function signOtpToken(email, otp, expiresAt) {
+  const secret = process.env.JWT_SECRET || process.env.SMTP_PASS || "kk-money-otp-secret";
+  const payload = `${email.toLowerCase()}:${otp}:${expiresAt}`;
+  const sig = crypto.createHmac("sha256", secret).update(payload).digest("hex");
+  return `${expiresAt}.${sig}`;
+}
+function verifyOtpToken(email, otp, token) {
+  const [expStr, sig] = token.split(".");
+  const expiresAt = Number(expStr);
+  if (!expiresAt || !sig || Date.now() > expiresAt) return false;
+  const expected = signOtpToken(email, otp, expiresAt);
+  return expected === token;
+}
 var authRouter = router({
   me: publicProcedure.query(async ({ ctx }) => {
     if (!ctx.user) return null;
@@ -1282,7 +1318,9 @@ var authRouter = router({
       email: z.email().max(254),
       password: z.string().min(8).max(128),
       name: z.string().max(80).optional(),
-      referralCode: z.string().max(30).optional()
+      referralCode: z.string().max(30).optional(),
+      otp: z.string().length(6).optional(),
+      otpToken: z.string().optional()
     })
   ).mutation(async ({ ctx, input }) => {
     const email = input.email.toLowerCase();
@@ -1292,20 +1330,42 @@ var authRouter = router({
         const session = await authProvider().login(ctx.c, email, input.password);
         await ensureProfile(session.id, session.email);
         await ensureAdmin(session.id, session.email);
-        return { ...session, created: false };
+        return { ...session, created: false, needsOtp: false };
       } catch (e) {
         if (e instanceof AuthError) throw new TRPCError3({ code: "UNAUTHORIZED", message: e.message });
         throw e;
       }
     }
+    if (!input.otp || !input.otpToken) {
+      const otp = String(Math.floor(1e5 + Math.random() * 9e5));
+      const expiresAt = Date.now() + 10 * 60 * 1e3;
+      const otpToken = signOtpToken(email, otp, expiresAt);
+      await sendEmail({
+        to: email,
+        subject: "KK MONEY - Your Verification Code",
+        html: `<div style="font-family:sans-serif;max-width:420px;margin:auto;padding:20px;border:1px solid #eee;border-radius:12px;">
+            <h2 style="color:#d97706;margin-bottom:8px;">KK MONEY Verification</h2>
+            <p style="color:#333;font-size:14px;">Use the 6-digit OTP below to complete your registration:</p>
+            <div style="font-size:28px;font-weight:bold;letter-spacing:6px;background:#fef3c7;color:#92400e;padding:12px;text-align:center;border-radius:8px;margin:16px 0;">${otp}</div>
+            <p style="color:#666;font-size:12px;">This code expires in 10 minutes. Do not share it with anyone.</p>
+          </div>`
+      });
+      return { needsOtp: true, otpToken, created: false };
+    }
+    if (!verifyOtpToken(email, input.otp.trim(), input.otpToken)) {
+      throw new TRPCError3({ code: "BAD_REQUEST", message: "Invalid or expired OTP. Please try again." });
+    }
     try {
       const user = await registerLocalUser(email, input.password, input.name);
       await ensureProfile(user.id, user.email);
+      if (input.referralCode) {
+        await applyReferralCode(user.id, input.referralCode);
+      }
       await ensureAdmin(user.id, user.email);
       await markEmailVerified(user.id);
       const session = await openSessionForEmail(ctx.c, user.email);
       await ensureAdmin(session.id, session.email);
-      return { ...session, created: true };
+      return { ...session, created: true, needsOtp: false };
     } catch (e) {
       if (e instanceof EmailTakenError) throw new TRPCError3({ code: "CONFLICT", message: e.message });
       throw e;
@@ -1736,19 +1796,6 @@ if (!process.env.VERCEL) {
   process.on("SIGTERM", () => shutdown("SIGTERM"));
   process.on("SIGINT", () => shutdown("SIGINT"));
 }
-
-// server/_core/vercel-entry.ts
-var GET = handle(app);
-var POST = handle(app);
-var PUT = handle(app);
-var DELETE = handle(app);
-var PATCH = handle(app);
-var OPTIONS = handle(app);
 export {
-  DELETE,
-  GET,
-  OPTIONS,
-  PATCH,
-  POST,
-  PUT
+  app
 };

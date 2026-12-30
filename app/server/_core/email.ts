@@ -1,5 +1,3 @@
-import nodemailer from "nodemailer";
-
 export interface SendEmailInput {
   to: string;
   subject: string;
@@ -7,30 +5,28 @@ export interface SendEmailInput {
 }
 
 export async function sendEmail(input: SendEmailInput): Promise<void> {
-  const host = (process.env.SMTP_HOST || "brevo.com").trim();
-  const user = (process.env.SMTP_USER || "").trim();
-  const pass = (process.env.SMTP_PASS || "").trim();
-  const from = (process.env.SMTP_FROM || '"KK MONEY" <kkmoney246@gmail.com>').trim();
-
-  if (!user || !pass) {
-    throw new Error("SMTP credentials missing on server.");
+  const apiKey = (process.env.BREVO_API_KEY || "").trim();
+  if (!apiKey) {
+    throw new Error("BREVO_API_KEY missing on Vercel.");
   }
 
-  const transporter = nodemailer.createTransport({
-    host,
-    port: 465,
-    secure: true,
-    family: 4,
-    connectionTimeout: 10000,
-    greetingTimeout: 10000,
-    socketTimeout: 15000,
-    auth: { user, pass },
+  const res = await fetch("https://brevo.com", {
+    method: "POST",
+    headers: {
+      "accept": "application/json",
+      "api-key": apiKey,
+      "content-type": "application/json",
+    },
+    body: JSON.stringify({
+      sender: { name: "KK MONEY", email: "kkmoney246@gmail.com" },
+      to: [{ email: input.to }],
+      subject: input.subject,
+      htmlContent: input.html,
+    }),
   });
 
-  await transporter.sendMail({
-    from,
-    to: input.to,
-    subject: input.subject,
-    html: input.html,
-  });
+  if (!res.ok) {
+    const errText = await res.text();
+    throw new Error(`Email failed (${res.status}): ${errText}`);
+  }
 }

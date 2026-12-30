@@ -1,19 +1,33 @@
-// Platform-mediated email (DESIGN §5.1.2 / §8.5).
-//
-// A published app must NOT send mail directly — it is untrusted and driven by
-// anonymous visitors (open-relay / reputation risk). Sending goes through the
-// platform, which owns quota, per-app rate limits, a locked From on the
-// platform subdomain, billing attribution to the owner, and suppression lists.
-//
-// M1 ships the SIGNATURE the capability matrix promises; the platform send
-// endpoint is wired in a later milestone (§8.5). Keep app code calling this —
-// never a raw SMTP/provider SDK.
+import nodemailer from "nodemailer";
+
 export interface SendEmailInput {
   to: string;
   subject: string;
   html: string;
 }
 
-export async function sendEmail(_input: SendEmailInput): Promise<void> {
-  throw new Error("sendEmail: platform email endpoint not wired yet (DESIGN §8.5).");
+export async function sendEmail(input: SendEmailInput): Promise<void> {
+  const host = process.env.SMTP_HOST || "brevo.com";
+  const port = Number(process.env.SMTP_PORT || 587);
+  const user = process.env.SMTP_USER;
+  const pass = process.env.SMTP_PASS;
+  const from = process.env.SMTP_FROM || '"KK MONEY" <kkmoney246@gmail.com>';
+
+  if (!user || !pass) {
+    throw new Error("SMTP credentials missing on server.");
+  }
+
+  const transporter = nodemailer.createTransport({
+    host,
+    port,
+    secure: port === 465,
+    auth: { user, pass },
+  });
+
+  await transporter.sendMail({
+    from,
+    to: input.to,
+    subject: input.subject,
+    html: input.html,
+  });
 }

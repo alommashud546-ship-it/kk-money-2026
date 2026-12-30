@@ -115,35 +115,7 @@ export default function Admin() {
 
         {tab === "users" && d && (
           <div className="space-y-2.5">
-            {d.users.length === 0 && <p className="py-8 text-center text-[13px] text-muted-foreground">No users yet.</p>}
-            {d.users.map((u) => (
-              <div key={u.userId} className="card-soft space-y-2.5 p-4">
-                <div className="flex items-start justify-between gap-2">
-                  <div className="min-w-0">
-                    <p className="truncate text-[13px] font-extrabold">{u.email}</p>
-                    <p className="num text-[11px] text-muted-foreground">UID {u.uid} · {u.role} · {u.upiBound ? `UPI ${u.upiProvider}` : "UPI not bound"}</p>
-                  </div>
-                  <span className={`pill ${u.sellOn ? "bg-emerald-500/12 text-emerald-700" : "bg-muted text-muted-foreground"}`}>Sell {u.sellOn ? "ON" : "OFF"}</span>
-                </div>
-                <div className="grid grid-cols-2 gap-2">
-                  <div className="rounded-xl bg-primary/8 px-3 py-2">
-                    <p className="text-[10px] font-semibold uppercase text-muted-foreground">Balance</p>
-                    <p className="num text-[15px] font-black">{inr(u.balanceCents)}</p>
-                  </div>
-                  <div className="rounded-xl bg-amber-500/10 px-3 py-2">
-                    <p className="text-[10px] font-semibold uppercase text-muted-foreground">Frozen</p>
-                    <p className="num text-[15px] font-black">{inr(u.frozenCents)}</p>
-                  </div>
-                </div>
-                <div className="flex gap-2">
-                  <Input
-                    inputMode="decimal"
-                    placeholder="Amount ₹"
-                    value={freezeAmt[u.userId] ?? ""}
-                    onChange={(e) => setFreezeAmt((m) => ({ ...m, [u.userId]: e.target.value.replace(/[^0-9.]/g, "") }))}
-                    className="num h-10 rounded-xl"
-                  />
-                  <div className="space-y-3 rounded-2xl border border-amber-500/25 bg-black/35 p-3.5">
+            <div className="space-y-3 rounded-2xl border border-amber-500/25 bg-black/35 p-3.5">
                   <div className="flex items-center justify-between">
                     <div>
                       <p className="text-[13px] font-extrabold text-amber-100">Broadcast Notice (All Users)</p>
@@ -195,6 +167,35 @@ export default function Admin() {
                     {updateSettings.isPending ? "Publishing..." : "Publish Notice to All Users"}
                   </Button>
                 </div>
+            {d.users.length === 0 && <p className="py-8 text-center text-[13px] text-muted-foreground">No users yet.</p>}
+            {d.users.map((u) => (
+              <div key={u.userId} className="card-soft space-y-2.5 p-4">
+                <div className="flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <p className="truncate text-[13px] font-extrabold">{u.email}</p>
+                    <p className="num text-[11px] text-muted-foreground">UID {u.uid} · {u.role} · {u.upiBound ? `UPI ${u.upiProvider}` : "UPI not bound"}</p>
+                  </div>
+                  <span className={`pill ${u.sellOn ? "bg-emerald-500/12 text-emerald-700" : "bg-muted text-muted-foreground"}`}>Sell {u.sellOn ? "ON" : "OFF"}</span>
+                </div>
+                <div className="grid grid-cols-2 gap-2">
+                  <div className="rounded-xl bg-primary/8 px-3 py-2">
+                    <p className="text-[10px] font-semibold uppercase text-muted-foreground">Balance</p>
+                    <p className="num text-[15px] font-black">{inr(u.balanceCents)}</p>
+                  </div>
+                  <div className="rounded-xl bg-amber-500/10 px-3 py-2">
+                    <p className="text-[10px] font-semibold uppercase text-muted-foreground">Frozen</p>
+                    <p className="num text-[15px] font-black">{inr(u.frozenCents)}</p>
+                  </div>
+                </div>
+                <div className="flex gap-2">
+                  <Input
+                    inputMode="decimal"
+                    placeholder="Amount ₹"
+                    value={freezeAmt[u.userId] ?? ""}
+                    onChange={(e) => setFreezeAmt((m) => ({ ...m, [u.userId]: e.target.value.replace(/[^0-9.]/g, "") }))}
+                    className="num h-10 rounded-xl"
+                  />
+                  
                 <Button
                     type="button"
                     variant="outline"

@@ -10,7 +10,8 @@ export async function sendEmail(input: SendEmailInput): Promise<void> {
     throw new Error("BREVO_API_KEY missing on Vercel.");
   }
 
-  const res = await fetch("https://brevo.com", {
+  const endpoint = "https://api.brevo.com/v3/smtp/email";
+  const res = await fetch(endpoint, {
     method: "POST",
     headers: {
       "accept": "application/json",

@@ -135,7 +135,7 @@ const walletRouter = router({
       await q.ensureProfile(ctx.user.id, ctx.user.email);
       const s = await q.getSettings();
       const inrPaise = Math.round(input.usdt * 100);
-      const usdtCents = s.rate > 0 ? Math.round((input.usdt / s.rate) * 100) : 0;
+      const usdtCents = 0;
       const row = await q.createBuy({
         userId: ctx.user.id,
         usdtCents,

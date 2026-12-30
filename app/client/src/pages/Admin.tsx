@@ -267,7 +267,7 @@ export default function Admin() {
               <div key={s.id} className="card-soft space-y-2 p-4">
                 <div className="flex items-start justify-between">
                   <div>
-                    <p className="text-[13px] font-extrabold text-orange-600">{usdt(s.usdtCents)} USDT · {inr(s.inrPaise)}</p>
+                    <p className="text-[13px] font-extrabold text-orange-600">{inr(s.inrPaise)}</p>
                     <p className="text-[11px] text-muted-foreground">{s.email} · UID {s.uid} · {shortDate(s.createdAt)}</p>
                   </div>
                   <StatusPill status={s.status} />
